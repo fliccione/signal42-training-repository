@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+*.local
+# personal wardrobe photos must never enter git history
+photos/
+*.jpg
+*.jpeg
+*.png
+*.heic
+!docs/screenshot-*.png
