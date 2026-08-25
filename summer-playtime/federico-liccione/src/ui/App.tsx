@@ -1,5 +1,8 @@
 import { StoreProvider, useAnalysis, useAppState, useDispatch } from '../state/store';
+import { ApiKeyGate } from './panels/ApiKeyGate';
 import { BestBuys } from './panels/BestBuys';
+import { CallLog } from './panels/CallLog';
+import { PhotoIngest } from './panels/PhotoIngest';
 import { BuyVerdict } from './panels/BuyVerdict';
 import { CoverageMatrix } from './panels/CoverageMatrix';
 import { DeadCapital } from './panels/DeadCapital';
@@ -103,11 +106,28 @@ function Dashboard() {
         <WardrobeGrid report={report} />
       </Section>
 
+      <Section
+        title="Read a garment from a photograph"
+        note="the model perceives, you confirm, the engine judges"
+      >
+        <ApiKeyGate />
+        <PhotoIngest />
+      </Section>
+
+      <Section title="What the model cost" note="every call, prompt and response included">
+        <CallLog />
+      </Section>
+
       <footer className="prose" style={{ borderTop: '1px solid var(--ink-600)', paddingTop: 20 }}>
         <p>
           Every figure on this page is enumerated, not estimated: {report.combinationsConsidered.toLocaleString('en-GB')}{' '}
           structural combinations checked against six rules across twelve contexts. The rules are conventions and you
           are welcome to disagree with any specific threshold — they live in one place, <code>RULE_CONFIG</code>.
+        </p>
+        <p>
+          A language model is used twice and never in between: to read a garment off a photograph, and to put a
+          verdict into a sentence. It is not asked whether an outfit works, and it is not asked to count. Nothing
+          you see above came from a model.
         </p>
       </footer>
     </>

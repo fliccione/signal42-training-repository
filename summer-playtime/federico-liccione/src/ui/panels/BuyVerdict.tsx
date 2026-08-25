@@ -1,4 +1,8 @@
 import { useMemo, useState } from 'react';
+import { explainError, makeClient } from '../../llm/client';
+import { narrateVerdict } from '../../llm/narrate';
+import type { Narration } from '../../llm/narrate';
+import { useAppState, useDispatch } from '../../state/store';
 import { FAMILY_SWATCHES, judgeCandidate, makeCandidate } from '../../engine/gap';
 import type { GapAnalysis } from '../../engine/gap';
 import type { Category, ColorFamily, Formality, Item, Outfit, Pattern, Warmth } from '../../engine/types';
@@ -52,6 +56,11 @@ const STAMP_WORDS: Record<string, string> = {
  * claim on screen is one the user can check against the outfit list underneath it.
  */
 export function BuyVerdict({ wardrobe, gaps }: { wardrobe: readonly Item[]; gaps: GapAnalysis }) {
+  const { apiKey } = useAppState();
+  const dispatch = useDispatch();
+  const [narration, setNarration] = useState<Narration | null>(null);
+  const [narrating, setNarrating] = useState(false);
+  const [narrationError, setNarrationError] = useState<string | null>(null);
   const [category, setCategory] = useState<Category>('bottom');
   const [family, setFamily] = useState<ColorFamily>('grey');
   const [formality, setFormality] = useState<Formality>(4);
@@ -69,6 +78,42 @@ export function BuyVerdict({ wardrobe, gaps }: { wardrobe: readonly Item[]; gaps
   );
 
   const percentOfSlot = verdict.capacity === 0 ? 0 : Math.round(100 * verdict.saturation);
+
+  // The narration describes one specific verdict, so it is discarded the moment the
+  // candidate changes. Stale prose next to fresh numbers would be worse than none.
+  const candidateKey = candidate.label;
+  const [narratedFor, setNarratedFor] = useState<string | null>(null);
+  const narrationIsStale = narratedFor !== null && narratedFor !== candidateKey;
+
+  const narrate = async () => {
+    if (!apiKey) return;
+    setNarrating(true);
+    setNarrationError(null);
+    try {
+      const result = await narrateVerdict(makeClient(apiKey), verdict, wardrobe);
+      setNarration(result);
+      setNarratedFor(candidateKey);
+      dispatch({
+        type: 'logCall',
+        call: {
+          id: `narrate-${Date.now()}`,
+          kind: 'narration',
+          model: 'claude-opus-5',
+          inputTokens: result.usage.inputTokens,
+          outputTokens: result.usage.outputTokens,
+          costUsd: result.usage.costUsd,
+          latencyMs: result.usage.latencyMs,
+          prompt: result.prompt,
+          response: result.text,
+          at: new Date().toISOString(),
+        },
+      });
+    } catch (error) {
+      setNarrationError(explainError(error));
+    } finally {
+      setNarrating(false);
+    }
+  };
 
   return (
     <div className="hero">
@@ -145,6 +190,36 @@ export function BuyVerdict({ wardrobe, gaps }: { wardrobe: readonly Item[]; gaps
         )}
 
         {verdict.blockedReason && <div className="blocked">blocked by {verdict.blockedReason}</div>}
+
+        {apiKey && (
+          <div className="actions">
+            <button className="ghost" onClick={() => void narrate()} disabled={narrating}>
+              {narrating ? 'Asking the model…' : 'Ask the model to explain this'}
+            </button>
+            {narration && !narrationIsStale && (
+              <span className={`pill ${narration.fabricatedCitations.length === 0 ? 'good' : 'alert'}`}>
+                {narration.fabricatedCitations.length === 0
+                  ? `${narration.citedIds.length} citations checked`
+                  : `${narration.fabricatedCitations.length} fabricated citation(s)`}
+              </span>
+            )}
+          </div>
+        )}
+
+        {narrationError && <div className="blocked">{narrationError}</div>}
+
+        {narration && !narrationIsStale && (
+          <div className="card" style={{ background: 'var(--ink-900)' }}>
+            <p className="verdict-because" style={{ margin: 0 }}>{narration.text}</p>
+            {narration.fabricatedCitations.length > 0 && (
+              <div className="blocked" style={{ marginTop: 12 }}>
+                The model cited outfits that were not in its input:{' '}
+                {narration.fabricatedCitations.join(', ')}. The numbers above are unaffected —
+                they never came from the model.
+              </div>
+            )}
+          </div>
+        )}
 
         {verdict.sampleOutfits.length > 0 && (
           <details className="disclosure">
