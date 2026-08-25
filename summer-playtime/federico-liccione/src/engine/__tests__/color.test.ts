@@ -41,6 +41,9 @@ describe('classifyFamily', () => {
     ['#3a3a3a', 'grey'],    // charcoal reads grey, not black
     ['#f0f0ea', 'white'],
     ['#a8c8e0', 'blue'],    // light blue is a colour, not a neutral
+    ['#c9a870', 'beige'],   // camel: sits at s=0.452, just over the old 0.45 cut
+    ['#5a3a22', 'brown'],   // tan leather: same saturation, darker
+    ['#e07a20', 'orange'],  // a genuinely orange garment must stay orange
   ];
   it.each(cases)('classifies %s as %s', (hex, family) => {
     expect(classifyFamily(hex)).toBe(family);
@@ -73,6 +76,24 @@ describe('the near-white trap', () => {
   it('so it classifies as white and counts as a neutral', () => {
     expect(classifyFamily('#f5f5f0')).toBe('white');
     expect(makeColor('#f5f5f0').isNeutral).toBe(true);
+  });
+});
+
+describe('the earth-tone trap', () => {
+  // Regression: the warm band's saturation cut was 0.45, and camel (#c9a870) and
+  // tan leather (#5a3a22) both sit at 0.452. They classified as `orange`, which is
+  // not a neutral, so R6 then subjected a camel coat and a pair of brown brogues to
+  // clash checks against every colour in the wardrobe.
+  it('treats camel and tan leather as neutrals', () => {
+    for (const hex of ['#c9a870', '#5a3a22', '#b08050', '#d8c6a8']) {
+      expect(makeColor(hex).isNeutral, hex).toBe(true);
+    }
+  });
+
+  it('without swallowing saturated oranges', () => {
+    for (const hex of ['#e07a20', '#ff8000']) {
+      expect(makeColor(hex).isNeutral, hex).toBe(false);
+    }
   });
 });
 

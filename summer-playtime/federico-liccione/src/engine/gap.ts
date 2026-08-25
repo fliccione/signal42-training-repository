@@ -38,7 +38,9 @@ const WARMTH_WORDS = ['', 'lightweight', 'light', 'mid-weight', 'warm', 'heavy']
 export function describeArchetype(
   category: Category, family: ColorFamily, formality: Formality, warmth: Warmth,
 ): string {
-  return `${WARMTH_WORDS[warmth]} ${family} ${FORMALITY_WORDS[formality]} ${CATEGORY_LABELS[category]}`;
+  // Weight goes last, as an aside: "light black tailored top" reads as a shade of
+  // black, which is not what the number means.
+  return `${family} ${FORMALITY_WORDS[formality]} ${CATEGORY_LABELS[category]}, ${WARMTH_WORDS[warmth]}`;
 }
 
 /** A hypothetical garment. Solid-patterned only: a pattern can only ever reduce Δ under R5. */

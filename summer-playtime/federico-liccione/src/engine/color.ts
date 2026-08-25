@@ -65,6 +65,18 @@ export const CLASSIFY = {
   achromaticChroma: 0.08,
   blackMaxLightness: 0.16,
   whiteMinLightness: 0.8,
+  /**
+   * Upper saturation bound for the warm band (hue 20-50) to read as beige/brown
+   * rather than orange.
+   *
+   * This was 0.45, which misclassified the two most common wardrobe colours there
+   * are: camel (#c9a870) and tan leather (#5a3a22) both sit at s=0.452 and came out
+   * as `orange`. Since orange is not a neutral, R6 then subjected a camel coat and
+   * a pair of brown brogues to clash checks against every colour in the wardrobe,
+   * which is wrong and measurably suppressed their outfit counts. Found by looking
+   * at the rendered wardrobe, not by a test. (See REVIEW.md.)
+   */
+  warmBandMaxSaturation: 0.62,
 } as const;
 
 /**
@@ -86,8 +98,9 @@ export function classifyFamily(hex: string): ColorFamily {
     return 'grey';
   }
 
-  // Low-saturation warm mid/light tones read as beige/brown rather than orange.
-  if (h >= 20 && h < 50 && s <= 0.45) return l >= 0.6 ? 'beige' : 'brown';
+  // Warm mid/light tones read as beige/brown rather than orange: camel, tan,
+  // chocolate, sand. This band covers most leather and most chinos ever made.
+  if (h >= 20 && h < 50 && s <= CLASSIFY.warmBandMaxSaturation) return l >= 0.6 ? 'beige' : 'brown';
   // Dark, desaturated blues read as navy.
   if (h >= 200 && h < 260 && l <= 0.32) return 'navy';
   // Mid blues at moderate saturation read as denim.

@@ -23,7 +23,9 @@ describe('candidateSpace', () => {
   });
 
   it('describes archetypes in words a shopper could act on', () => {
-    expect(makeCandidate('bottom', 'grey', 4, 4).label).toBe('warm grey tailored trousers');
+    // weight goes last, as an aside: "warm grey ..." reads as a shade of grey
+    expect(makeCandidate('bottom', 'grey', 4, 4).label).toBe('grey tailored trousers, warm');
+    expect(makeCandidate('shoes', 'black', 2, 1).label).toBe('black casual shoes, lightweight');
   });
 });
 
